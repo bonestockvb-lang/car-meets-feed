@@ -20,6 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -27,21 +28,26 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Test the caption reader
+      - name: Run tests (offline)
+        env:
+          CMN_OFFLINE: "1"
         run: python -m unittest discover -s tests -v
 
-      - name: Build events.json
+      - name: Build the national feed
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
         run: python scripts/build_feed.py
 
-      - name: Save geocode cache
+      - name: Save caches (places, geocodes, first-seen dates)
         run: |
           git config user.name "feed-bot"
           git config user.email "feed-bot@users.noreply.github.com"
           git add cache/
-          git diff --cached --quiet || (git commit -m "Update geocode cache [skip ci]" && git push)
+          if ! git diff --cached --quiet; then
+            git commit -m "Update feed caches [skip ci]"
+            git pull --rebase -X theirs origin main && git push || echo "cache push skipped"
+          fi
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
