@@ -215,10 +215,53 @@
     "\\bpostponed\\b"
   ],
   "instagram": {
-    "accounts": [],
+    "accounts": [
+      {
+        "username": "bonestockvb",
+        "state": "NC"
+      },
+      {
+        "username": "carsandcoffeeraleigh",
+        "state": "NC"
+      },
+      {
+        "username": "carsandcoffeeknightdale",
+        "state": "NC"
+      },
+      {
+        "username": "mbca.carolinas",
+        "state": "NC"
+      },
+      {
+        "username": "caffeineandoctanejekyll",
+        "state": "GA"
+      },
+      {
+        "username": "exoticsonlasolas",
+        "state": "FL"
+      },
+      {
+        "username": "southoccarsandcoffee",
+        "state": "CA"
+      },
+      {
+        "username": "gsmotorclub"
+      },
+      {
+        "username": "gridlifeofficial"
+      }
+    ],
     "include_tagged_posts": true,
-    "hashtags": [],
-    "_accounts_help": "Use \"username\" or {\"username\": \"x\", \"state\": \"NC\"} so captions without a state still land in the right place."
+    "hashtags": [
+      "carsandcoffee",
+      "carmeet",
+      "carshow",
+      "cruisein",
+      "carsandcoffeemorrisville",
+      "caffeineandoctane"
+    ],
+    "_accounts_help": "Use \"username\" or {\"username\": \"x\", \"state\": \"NC\"} so captions without a state still land in the right place.",
+    "_sources_note": "Accounts were confirmed on public web pages (event sites, magazines, forums). Hashtag search needs Meta App Review for Instagram Public Content Access; Meta allows 30 different hashtags per 7 days."
   },
   "ical_feeds": [],
   "max_occurrences_per_series": 4
