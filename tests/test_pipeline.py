@@ -70,7 +70,9 @@ class PipelineTest(unittest.TestCase):
                 mock.patch.object(bf.GEO, "locate_many", side_effect=lambda ts, hints=None: {t: geo.get(t) for t in ts}), \
                 mock.patch.object(bf.PLACES, "state_at", side_effect=lambda a, b: "VA" if b > -80 else "NC"), \
                 mock.patch.object(bf.GEO, "save"):
-            bf.CONFIG["ical_feeds"] = []
+            bf.CONFIG.update({"ical_feeds": [], "regions": [],
+                              "sources": {"cruiseinfinder": True, "american_collectors_pages": 2, "motorsportreg": True}})
+            bf.EXCLUDE = bf.re.compile(r"\bmembership\b", bf.re.I)       # don't depend on the repo's config
             events = bf.dedupe(bf.calendar_events())
             bf.stamp_first_seen(events)
             bf.write_outputs(events)

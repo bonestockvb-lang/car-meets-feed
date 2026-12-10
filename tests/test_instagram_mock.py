@@ -38,6 +38,7 @@ def fake_locate_many(texts, hints=None):
 
 class InstagramMockTest(unittest.TestCase):
     def test_reads_accounts_and_tags_nationwide(self):
+        bf.CONFIG["regions"] = []                     # national, whatever the repo's config says
         bf.CONFIG["instagram"] = {"accounts": [{"username": "@carolinavb", "state": "NC"}],
                                   "include_tagged_posts": True, "hashtags": []}
         with mock.patch.object(bf, "http_json", side_effect=fake_http_json), \
