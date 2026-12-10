@@ -32,6 +32,21 @@ class AddressTests(unittest.TestCase):
         self.assertEqual(parse_address("Lodi, California")["state"], "CA")
         self.assertEqual(parse_address("Lodi, California")["city"], "Lodi")
 
+    def test_cruiseinfinder_repeats(self):
+        # Real LOCATION lines from CruiseInFinder's Maryland feed.
+        p = parse_address("2485 Davidsonville Rd, Gambrills, MD, MD")
+        self.assertEqual((p["street"], p["city"], p["state"]), ("2485 Davidsonville Rd", "Gambrills", "MD"))
+        p = parse_address("F. Scott FItzgerald Theater, Rockville, MD, MD")
+        self.assertEqual((p["venue"], p["city"], p["state"]), ("F. Scott FItzgerald Theater", "Rockville", "MD"))
+        p = parse_address("603 Edmonston Drive, Rockville, MD 20851, Maryland, Rockville, MD, MD")
+        self.assertEqual((p["street"], p["city"], p["state"], p["zip"], p["venue"]),
+                         ("603 Edmonston Drive", "Rockville", "MD", "20851", None))
+        p = parse_address("Safeway Shopping Center, 9803 Main St, Damascus, Maryland, 20872, USA, Damascus, MD, MD")
+        self.assertEqual((p["venue"], p["street"], p["city"], p["state"], p["zip"]),
+                         ("Safeway Shopping Center", "9803 Main St", "Damascus", "MD", "20872"))
+        p = parse_address("16440 S Tamiami Trail, Fort Myers, FL, FL")
+        self.assertEqual((p["street"], p["city"], p["state"], p["zip"]), ("16440 S Tamiami Trail", "Fort Myers", "FL", None))
+
     def test_no_state(self):
         p = parse_address("Hickory Motor Speedway")
         self.assertIsNone(p["state"])
@@ -99,6 +114,15 @@ class GeocoderTests(unittest.TestCase):
             g2 = Geocoder(Path(d) / "geo.json", Places(pf), "test", nominatim_budget=0)
             self.assertEqual(g2.locate("Irvine Spectrum, Irvine, CA")[2], "CA")
             self.assertEqual(g2.stats["cache"], 1)
+
+    def test_old_misses_are_retried(self):
+        with tempfile.TemporaryDirectory() as d:
+            geo = Path(d) / "geo.json"
+            today = __import__("datetime").date.today().isoformat()
+            geo.write_text(__import__("json").dumps({"old miss": ["miss", today], "new miss": ["miss", today, usgeo.PARSER_VERSION]}))
+            g = Geocoder(geo, Places(Path(d) / "none.json"), "test", nominatim_budget=0)
+            self.assertEqual(g._cached("old miss"), "absent")        # written by an older parser → try again
+            self.assertIsNone(g._cached("new miss"))
 
 
 if __name__ == "__main__":

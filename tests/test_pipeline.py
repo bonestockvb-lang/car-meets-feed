@@ -96,5 +96,26 @@ class PipelineTest(unittest.TestCase):
         self.assertTrue(all("first_seen" in e for e in events))
 
 
+class SeriesTest(unittest.TestCase):
+    def test_weekly_dates_collapse(self):
+        base = bf.datetime(2027, 1, 2, 18, 0, tzinfo=bf.ZoneInfo("America/New_York"))   # Saturday
+        evs = [bf.make_event(id=f"x{i}", title="Saturday Cruise", start=base + timedelta(days=7 * i), end=None,
+                             venue="Lot", address="", lat=35.7, lon=-81.3, state="NC", host="CruiseInFinder",
+                             description="", fee=None, category="cruise", tags=[], url=None, image=None,
+                             source="calendar") for i in range(10)]
+        bf.CONFIG["max_occurrences_per_series"] = 4
+        out = bf.collapse_series(evs)
+        self.assertEqual(len(out), 4)
+        self.assertEqual({e["recurrence"] for e in out}, {"Every Saturday"})
+
+    def test_motorsportreg_tiles(self):
+        bf.CONFIG["sources"] = {"cruiseinfinder": False, "american_collectors_pages": 0, "motorsportreg": True,
+                                "motorsportreg_radius": 125, "motorsportreg_zips": ["28601", "90012"]}
+        bf.CONFIG["ical_feeds"] = []
+        urls = [s["url"] for s in bf.calendar_sources()]
+        self.assertEqual(urls, ["https://www.motorsportreg.com/index.cfm/event/calendar.ical?zip=28601&radius=125",
+                                "https://www.motorsportreg.com/index.cfm/event/calendar.ical?zip=90012&radius=125"])
+
+
 if __name__ == "__main__":
     unittest.main()
