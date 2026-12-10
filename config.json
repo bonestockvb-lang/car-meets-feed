@@ -1,0 +1,22 @@
+{
+  "timezone": "America/New_York",
+  "graph_api_version": "v26.0",
+  "contact": "https://instagram.com/bonestockvb",
+  "default_state_hint": "NC",
+  "horizon_days": 180,
+  "post_max_age_days": 45,
+  "geocode_budget_per_run": 60,
+  "require_car_keywords_for_hashtags": true,
+
+  "regions": [
+    { "name": "Carolinas (Hickory hub)", "latitude": 35.7332, "longitude": -81.3412, "radius_miles": 150 }
+  ],
+
+  "instagram": {
+    "accounts": [],
+    "include_tagged_posts": true,
+    "hashtags": []
+  },
+
+  "ical_feeds": []
+}
