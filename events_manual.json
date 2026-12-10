@@ -1,18 +1,20 @@
 {
-  "events": [
-    {
-      "id": "example-delete-me",
-      "title": "Example: Carolina VB Meet (delete this entry)",
-      "start": "2027-01-16T18:00:00",
-      "end": "2027-01-16T21:00:00",
-      "venue": "Valley Hills Mall",
-      "address": "1960 US-70 SE, Hickory, NC 28602",
-      "host": "Carolina VB",
-      "description": "All Subies welcome. No burnouts.",
-      "fee": "Free",
-      "category": "meet",
-      "tags": ["Subaru", "JDM"],
-      "url": "https://instagram.com/bonestockvb"
-    }
-  ]
+  "_how_to": "Copy the _template object into the events list, give it a unique id, and fill it in.",
+  "_template": {
+    "title": "Your meet name",
+    "start": "2027-01-16T18:00:00",
+    "end": "2027-01-16T21:00:00",
+    "venue": "Valley Hills Mall",
+    "address": "1960 US-70 SE, Hickory, NC 28602",
+    "host": "Carolina VB",
+    "description": "All Subies welcome. No burnouts.",
+    "fee": "Free",
+    "category": "meet",
+    "tags": [
+      "Subaru",
+      "JDM"
+    ],
+    "url": "https://instagram.com/bonestockvb"
+  },
+  "events": []
 }
