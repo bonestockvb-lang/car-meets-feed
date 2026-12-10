@@ -1,49 +1,37 @@
 {
+  "coverage": "Lower 48 states + DC. Leave regions empty for national coverage; add circles to limit it.",
   "timezone": "America/New_York",
   "graph_api_version": "v26.0",
   "contact": "https://instagram.com/bonestockvb",
-  "default_state_hint": "NC",
-  "horizon_days": 180,
+  "horizon_days": 240,
   "post_max_age_days": 45,
-  "geocode_budget_per_run": 150,
+  "refresh_hours": 6,
+  "nominatim_budget_per_run": 400,
   "require_car_keywords_for_hashtags": true,
-  "regions": [
-    {
-      "name": "Carolinas (Hickory hub)",
-      "latitude": 35.7332,
-      "longitude": -81.3412,
-      "radius_miles": 150
-    }
+  "regions": [],
+  "sources": {
+    "cruiseinfinder": true,
+    "american_collectors_pages": 30,
+    "motorsportreg": true
+  },
+  "exclude_title_patterns": [
+    "\\bmembership\\b",
+    "\\bbanquet\\b",
+    "\\bpermanent number\\b",
+    "\\bannual meeting\\b",
+    "\\bboard meeting\\b",
+    "\\bvolunteer\\b",
+    "\\bworker(s)? (signup|registration)\\b",
+    "\\bseason pass\\b",
+    "\\bgift card\\b",
+    "\\bcancel+ed\\b",
+    "\\bpostponed\\b"
   ],
   "instagram": {
     "accounts": [],
     "include_tagged_posts": true,
-    "hashtags": []
+    "hashtags": [],
+    "_accounts_help": "Use \"username\" or {\"username\": \"x\", \"state\": \"NC\"} so captions without a state still land in the right place."
   },
-  "ical_feeds": [
-    {
-      "name": "CruiseInFinder North Carolina",
-      "url": "https://cruiseinfinder.com/ics/state/north-carolina.ics"
-    },
-    {
-      "name": "CruiseInFinder South Carolina",
-      "url": "https://cruiseinfinder.com/ics/state/south-carolina.ics"
-    },
-    {
-      "name": "CruiseInFinder Virginia",
-      "url": "https://cruiseinfinder.com/ics/state/virginia.ics"
-    },
-    {
-      "name": "CruiseInFinder Tennessee",
-      "url": "https://cruiseinfinder.com/ics/state/tennessee.ics"
-    },
-    {
-      "name": "CruiseInFinder Georgia",
-      "url": "https://cruiseinfinder.com/ics/state/georgia.ics"
-    },
-    {
-      "name": "MotorsportReg",
-      "url": "https://www.motorsportreg.com/index.cfm/event/calendar.ical?zip=28601&radius=150"
-    }
-  ]
+  "ical_feeds": []
 }
