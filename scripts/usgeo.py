@@ -100,6 +100,8 @@ def miles_between(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 _STATE_PART = re.compile(r"^(?:(?P<city>.*?)\s+)?(?P<st>[A-Za-z]{2}|[A-Za-z .]{4,24}?)\.?(?:\s+(?P<zip>\d{5})(?:-\d{4})?)?$")
 _STREET = re.compile(r"^\d+[A-Za-z]?(?:-\d+)?\s+\S")
+_ZIP_PART = re.compile(r"(?:[A-Za-z .]+\s)?(\d{5})(?:-\d{4})?")     # "28602", "NC 28602", "Maryland 20872"
+_STATE_ZIP = re.compile(r"[A-Za-z]{2}\s+\d{5}(?:-\d{4})?")
 
 
 def norm_city(name: str) -> str:
@@ -123,8 +125,18 @@ def parse_address(text: str) -> dict:
     out = {"venue": None, "street": None, "city": None, "state": None, "zip": None}
     parts = [p.strip() for p in re.split(r",|\n", text or "") if p.strip()]
     parts = [p for p in parts if p.lower().strip(" .") not in ("usa", "us", "united states", "united states of america")]
+    # Calendars often repeat pieces: "…, Rockville, MD, MD" or "…, MD 20851, Maryland, Rockville, MD".
+    collapsed: list[str] = []
+    for p in parts:
+        if not collapsed or p.lower() != collapsed[-1].lower():
+            collapsed.append(p)
+    parts = collapsed
     if not parts:
         return out
+    for p in parts:
+        z = _ZIP_PART.fullmatch(p)
+        if z:
+            out["zip"] = z.group(1)
     for i in range(len(parts) - 1, -1, -1):
         raw = re.sub(r"\s+(US|USA)$", "", parts[i], flags=re.I).strip()
         zip_only = re.fullmatch(r"\d{5}(?:-\d{4})?", raw)
@@ -158,7 +170,9 @@ def parse_address(text: str) -> dict:
             if _STREET.match(p):
                 out["street"] = p
                 break
-        rest = [p for p in before if p != out["street"]]
+        city_l = (out["city"] or "").lower()
+        rest = [p for p in before if p != out["street"] and p.lower() != city_l and not state_code(p)
+                and not _ZIP_PART.fullmatch(p) and not _STATE_ZIP.fullmatch(p)]
         if rest:
             out["venue"] = rest[0]
         break
@@ -288,6 +302,7 @@ def parse_census(text: str) -> dict[str, tuple[float, float]]:
 # ---------------------------------------------------------------- the geocoder
 
 Hit = tuple  # (lat, lon, state, precision) precision: street | point | poi | city
+PARSER_VERSION = 2          # bump when address parsing improves: older misses are retried
 
 
 class Geocoder:
@@ -313,7 +328,9 @@ class Geocoder:
         if v == "absent":
             return "absent"
         if v is None or (isinstance(v, list) and v and v[0] == "miss"):
-            if isinstance(v, list) and len(v) > 1 and v[1] < (date.today() - timedelta(days=21)).isoformat():
+            if not isinstance(v, list) or len(v) < 3 or v[2] != PARSER_VERSION:
+                return "absent"                                   # found with an older parser: retry
+            if v[1] < (date.today() - timedelta(days=21)).isoformat():
                 return "absent"                                   # retry old misses
             return None
         if len(v) == 2:                                           # old format [lat, lon]
@@ -380,7 +397,7 @@ class Geocoder:
             if not hit:
                 self.stats["missed"] += 1
                 if self.nominatim_calls < self.budget or not p["venue"]:
-                    self.cache[self.key(t)] = ["miss", self.today]
+                    self.cache[self.key(t)] = ["miss", self.today, PARSER_VERSION]
             out[t] = hit
         return out
 

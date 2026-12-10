@@ -135,8 +135,14 @@ def calendar_sources() -> list[dict]:
         out.append({"name": "American Collectors car show calendar", "kind": "calendar",
                     "url": base + ("?ical=1" if n == 1 else f"page/{n}/?ical=1"), "label": "American Collectors"})
     if src.get("motorsportreg", True):
-        out.append({"name": "MotorsportReg", "kind": "track", "label": "MotorsportReg",
-                    "url": "https://www.motorsportreg.com/index.cfm/event/calendar.ical"})
+        # MotorsportReg returns at most 25 events per request, so the country is covered by
+        # overlapping circles around ZIP codes (duplicates are dropped by UID).
+        radius = int(src.get("motorsportreg_radius", 125))
+        zips = src.get("motorsportreg_zips") or [""]
+        for z in zips:
+            q = f"?zip={z}&radius={radius}" if z else ""
+            out.append({"name": "MotorsportReg", "kind": "track", "label": "MotorsportReg",
+                        "url": "https://www.motorsportreg.com/index.cfm/event/calendar.ical" + q})
     for f in CONFIG.get("ical_feeds", []):
         f = {"url": f} if isinstance(f, str) else dict(f)
         f.setdefault("name", urllib.parse.urlparse(f["url"]).netloc)
@@ -155,7 +161,7 @@ def fetch_all(sources: list[dict]) -> list[tuple[dict, list[ICalItem]]]:
         except Exception as e:
             return s, [], f"{s['label']}: {e}"
     results = []
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         for s, items, err in pool.map(one, sources):
             if err:
                 note_error(err)
@@ -250,6 +256,31 @@ def calendar_events() -> list[dict]:
             tags=guess_tags(text), url=it.url, image=None, source=src["kind"],
             approximate=approximate, recurrence=recurrence))
         status["sources"][src["label"]]["kept"] += 1
+    return collapse_series(out)
+
+
+def collapse_series(events: list[dict]) -> list[dict]:
+    """Some calendars list every date of a weekly meet out to 2028. Keep the next few dates of each
+    series and label how often it repeats ("Every Saturday", "Every other Friday", "Monthly")."""
+    keep = int(CONFIG.get("max_occurrences_per_series", 4))
+    series: dict[tuple, list[dict]] = {}
+    for e in events:
+        key = (e["host"], re.sub(r"[^a-z0-9]", "", e["title"].lower()), round(e["latitude"], 2), round(e["longitude"], 2))
+        series.setdefault(key, []).append(e)
+    out = []
+    for evs in series.values():
+        evs.sort(key=lambda e: e["start"])
+        if len(evs) >= 2 and not evs[0]["recurrence"]:
+            d0, d1 = (datetime.fromisoformat(evs[i]["start"]) for i in (0, 1))
+            gap = (d1.date() - d0.date()).days
+            day = d0.strftime("%A")
+            label = {7: f"Every {day}", 14: f"Every other {day}"}.get(gap)
+            if not label and 28 <= gap <= 31:
+                label = "Monthly"
+            if label:
+                for e in evs:
+                    e["recurrence"] = label
+        out += evs[:keep]
     return out
 
 
