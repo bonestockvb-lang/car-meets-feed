@@ -1,13 +1,13 @@
 """Runs the Instagram path against fake Graph API responses (no network)."""
-import json
 import os
 import sys
 import unittest
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+os.environ["CMN_OFFLINE"] = "1"
 os.environ.setdefault("IG_USER_ID", "1789")
 os.environ.setdefault("IG_ACCESS_TOKEN", "test")
 import build_feed as bf  # noqa: E402
@@ -24,26 +24,33 @@ def fake_http_json(url, params=None):
              "timestamp": posted, "media_type": "IMAGE"},
         ]}}}
     if url.endswith("/tags"):
-        return {"data": [{"id": "333", "username": "hickorycars", "caption": "Toy run car show 12/19 10am-2pm Where: Hickory Motor Speedway",
+        return {"data": [{"id": "333", "username": "socalcars", "caption": "Toy run car show 12/19 10am-2pm Where: Irvine Spectrum",
                           "permalink": "https://instagram.com/p/333", "timestamp": posted, "media_type": "IMAGE"}]}
     raise AssertionError(url)
 
 
+FAKE_GEO = {"Valley Hills Mall": (35.7206, -81.302, "NC", "poi"), "Irvine Spectrum": (33.65, -117.74, "CA", "poi")}
+
+
+def fake_locate_many(texts, hints=None):
+    return {t: next((v for k, v in FAKE_GEO.items() if k in t), None) for t in texts}
+
+
 class InstagramMockTest(unittest.TestCase):
-    def test_reads_accounts_and_tags(self):
-        bf.CONFIG["instagram"] = {"accounts": ["@carolinavb"], "include_tagged_posts": True, "hashtags": []}
-        fake_geo = {"Valley Hills Mall": (35.7206, -81.302), "Hickory Motor Speedway": (35.7128, -81.2534)}
+    def test_reads_accounts_and_tags_nationwide(self):
+        bf.CONFIG["instagram"] = {"accounts": [{"username": "@carolinavb", "state": "NC"}],
+                                  "include_tagged_posts": True, "hashtags": []}
         with mock.patch.object(bf, "http_json", side_effect=fake_http_json), \
-             mock.patch.object(bf.GEO, "locate", side_effect=lambda q: next((v for k, v in fake_geo.items() if k in q), None)):
+             mock.patch.object(bf.GEO, "locate_many", side_effect=fake_locate_many):
             events = bf.instagram_events()
-        titles = sorted(e["title"] for e in events)
-        self.assertEqual(len(events), 2, titles)
-        self.assertIn("Carolina VB meet", titles)
-        self.assertIn("Toy run car show", titles)
+        self.assertEqual(len(events), 2, [e["title"] for e in events])
         meet = next(e for e in events if e["id"] == "ig-111")
-        self.assertEqual(meet["host"], "@carolinavb")
-        self.assertEqual(meet["url"], "https://instagram.com/p/111")
+        self.assertEqual((meet["host"], meet["state"], meet["source"]), ("@carolinavb", "NC", "instagram"))
         self.assertTrue(meet["start"].endswith(("-05:00", "-04:00")))
+        show = next(e for e in events if e["id"] == "ig-333")
+        self.assertEqual(show["state"], "CA")
+        self.assertTrue(show["start"].endswith(("-08:00", "-07:00")), show["start"])   # local Pacific time
+        self.assertIn("T10:00:00", show["start"])
 
 
 if __name__ == "__main__":
